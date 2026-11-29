@@ -194,7 +194,9 @@ describe('execution capability', () => {
     // jsdom is not cross-origin isolated, like Android System WebView.
     expect(c.crossOriginIsolated).toBe(false);
     expect(executionBlocked(c)).toBe(true);
-    expect(executionBlocked({ ...c, crossOriginIsolated: true, sharedArrayBuffer: true })).toBe(false);
+    expect(executionBlocked({ ...c, crossOriginIsolated: true, sharedArrayBuffer: true, serviceWorker: true })).toBe(false);
+    // iOS WKWebView: isolated, but no service workers for the WebContainer preview.
+    expect(executionBlocked({ ...c, crossOriginIsolated: true, sharedArrayBuffer: true, serviceWorker: false })).toBe(true);
     expect(executionBlocked({ ...c, webContainerExpected: false })).toBe(false);
   });
 });

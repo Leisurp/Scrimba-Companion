@@ -9,6 +9,25 @@ Legend: **Verified** = observed working in the stated environment. **Verified (p
 in a browser engine standing in for a platform. **Unverified** = implemented, not observed.
 **Blocked** = cannot work as specified, with evidence.
 
+## Update 2026-11-29: iOS simulator (macOS, Xcode 27.2, iOS 27.2, iPhone 17)
+
+Release build of the app in the simulator against live scrimba.com, inspected over the WebKit
+remote inspector. `npm run verify` (145 tests), `npm run test:e2e` (48 passed, 4 skipped) and
+`npm run test:live` (6 passed, 2 skipped) pass.
+
+| Check | Result |
+|---|---|
+| Lesson loads, plays (audio element tracked, no media errors), captions found | **Verified** |
+| Tap code → Monaco focused at the tapped line, playback auto-paused | **Verified** |
+| On-screen keyboard typing, Backspace, Return + auto-indent, toolbar `{ }` and `=>` | **Verified** |
+| Save from the toolbar (unsaved dot cleared, Scrimba creates your copy) | **Verified** |
+| Reopen last lesson on launch | **Verified** |
+| Page zoomed to 2x when the editor got focus | **Bug found and fixed** (16px input on iOS) |
+| Code runner | WebContainer boots, but no preview (no service workers): **Blocked**, notice now shown |
+| Keyboard when Scrimba focuses your own copy's editor itself | **Open issue**, see COMPATIBILITY_FINDINGS §7 |
+| GitHub sign-in in the app | **Verified by hand** in the simulator |
+| Android code-runner opt-in (WebView 156+) | **Unverified** on a device (live suite models it in Chromium) |
+
 ## Automated suites
 
 | Suite | Command | Result |

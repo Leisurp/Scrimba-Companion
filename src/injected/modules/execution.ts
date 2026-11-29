@@ -9,6 +9,11 @@
  * and edits never reach the preview. This cannot be fixed from page scripts, so the
  * module only *detects and reports* it; the app offers to open the lesson in a browser.
  *
+ * iOS WKWebView is cross-origin isolated and the WebContainer boots, but WKWebView has no
+ * service workers outside App-Bound Domains (`navigator.serviceWorker` is undefined), and the
+ * WebContainer's preview (`*--8000--*.webcontainer-api.io`) is served by one. RUN then never
+ * shows the result (verified in the iOS 27 simulator, 2026-11-29), so that counts as blocked too.
+ *
  * When the runner fails, Scrimba also pops an error toast (`op-toast.error`) reading
  * "DataCloneError: Failed to execute 'postMessage' on 'Worker': SharedArrayBuffer transfer
  * requires self.crossOriginIsolated" (reproduced in Chromium with COOP/COEP stripped).
@@ -22,24 +27,27 @@ const NAME = 'execution';
 export interface ExecutionCapability {
   crossOriginIsolated: boolean;
   sharedArrayBuffer: boolean;
+  serviceWorker: boolean;
   webContainerExpected: boolean;
 }
 
 export function detectExecution(win: Window): ExecutionCapability {
   const doc = win.document;
   const w = win as unknown as { crossOriginIsolated?: boolean; SharedArrayBuffer?: unknown };
+  const nav = win.navigator as unknown as { serviceWorker?: unknown } | undefined;
   const webContainerExpected =
     !!doc.querySelector('iframe[src*="stackblitz.com/headless"], iframe[src*="webcontainer"]') ||
     !!doc.querySelector('si-runner-view');
   return {
     crossOriginIsolated: w.crossOriginIsolated === true,
     sharedArrayBuffer: typeof w.SharedArrayBuffer === 'function',
+    serviceWorker: !!nav && typeof nav.serviceWorker === 'object' && nav.serviceWorker !== null,
     webContainerExpected,
   };
 }
 
 export function executionBlocked(c: ExecutionCapability): boolean {
-  return c.webContainerExpected && (!c.crossOriginIsolated || !c.sharedArrayBuffer);
+  return c.webContainerExpected && (!c.crossOriginIsolated || !c.sharedArrayBuffer || !c.serviceWorker);
 }
 
 const HIDDEN_ATTR = 'data-sc-hidden';
@@ -99,7 +107,10 @@ export function createExecutionModule(): CompatModule {
       if (key !== last) {
         last = key;
         ctx.bridge.post({ kind: 'execution', ...c, blocked: executionBlocked(c) });
-        if (executionBlocked(c)) ctx.logger.log('warn', NAME, 'code runner needs cross-origin isolation (SharedArrayBuffer), unavailable in this WebView');
+        if (executionBlocked(c)) {
+          const missing = !c.crossOriginIsolated || !c.sharedArrayBuffer ? 'cross-origin isolation (SharedArrayBuffer)' : 'service workers (preview)';
+          ctx.logger.log('warn', NAME, `code runner needs ${missing}, unavailable in this WebView`);
+        }
       }
     },
     onConfig() {
@@ -108,7 +119,7 @@ export function createExecutionModule(): CompatModule {
     },
     status(ctx) {
       const c = detectExecution(ctx.win);
-      return statusOf(ctx, NAME, c.webContainerExpected, !executionBlocked(c), `coi=${c.crossOriginIsolated} sab=${c.sharedArrayBuffer} runner=${c.webContainerExpected} toastsHidden=${toastsHidden}`);
+      return statusOf(ctx, NAME, c.webContainerExpected, !executionBlocked(c), `coi=${c.crossOriginIsolated} sab=${c.sharedArrayBuffer} sw=${c.serviceWorker} runner=${c.webContainerExpected} toastsHidden=${toastsHidden}`);
     },
   };
 }

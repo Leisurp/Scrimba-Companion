@@ -77,6 +77,22 @@ export function fixPointerEvents(monacoEl: Element, pe: StyleFn, mark: (el: Elem
   return marked;
 }
 
+/** iPhone/iPad WebKit, including iPadOS reporting a Mac platform. */
+export function isAppleTouchWebKit(win: Window): boolean {
+  const nav = win.navigator;
+  return /iPhone|iPad|iPod/.test(nav.platform || '') || /iPhone|iPad|iPod/.test(nav.userAgent || '') ||
+    (nav.platform === 'MacIntel' && (nav.maxTouchPoints || 0) > 1);
+}
+
+/**
+ * iOS zooms the page in when a text field smaller than 16px gets focus, and stays zoomed after
+ * the keyboard closes. Monaco's hidden input is about 8px, so every tap into the code zoomed
+ * Scrimba's IDE to 2x. The input is transparent, so 16px changes nothing visible; during IME
+ * composition (`.ime-input`) Monaco shows it with the editor font, so that is left alone.
+ * (`maximum-scale=1` in the viewport stops the zoom too, but then iOS shows no keyboard at all.)
+ */
+export const NO_FOCUS_ZOOM_CSS = '.monaco-editor textarea.inputarea:not(.ime-input){font-size:16px !important;}';
+
 export function createKeyboardModule(): CompatModule {
   let touchStart: { x: number; y: number; t: number; editorEl: Element } | null = null;
   let physicalKeyboard = false;
@@ -85,6 +101,7 @@ export function createKeyboardModule(): CompatModule {
   let lastFixDetail = 'not applied';
 
   function applyTouchFix(ctx: Context) {
+    setStyle(ctx.doc, 'no-focus-zoom', ctx.config().touchFix && isAppleTouchWebKit(ctx.win) ? NO_FOCUS_ZOOM_CSS : '');
     if (!ctx.config().touchFix || !isTouchDevice(ctx.win)) {
       lastFixDetail = ctx.config().touchFix ? 'not a touch device' : 'disabled';
       return;

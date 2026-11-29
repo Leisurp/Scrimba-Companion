@@ -69,7 +69,7 @@ for you).
 
 ## Good to know
 
-- **Running code opens in your browser.** Android's built-in web view lacks a browser feature
+- **Running code opens in your browser.** The phone's built-in web view lacks browser features
   Scrimba's code runner needs, so when a lesson runs code the app shows an **Open in browser**
   button. Editing, saving, playback and subtitles all work in the app.
 - **Signing in:** use your Scrimba email and password, or **Continue with GitHub**. Scrimba's

@@ -162,13 +162,24 @@ The app therefore detects it (`execution` module) and shows a compact notice wit
 **Open in browser** (Chrome supports cross-origin isolation). Editing, saving, playback and
 captions still work in the app.
 
-Not verified: whether iOS WKWebView exposes cross-origin isolation for Scrimba (no macOS
-available). Possible future work: embed GeckoView (which supports COOP/COEP) on Android. That
-would be a fundamental architecture change.
+**Android, WebView 156+ (not yet verified on a device):** the app opts in to
+`Profile#setCrossOriginIsolatedAllowlist` (androidx.webkit 1.18) for Scrimba and StackBlitz and
+adds `Document-Isolation-Policy` to their page loads (`CodeRunnerIsolation.kt`, with a small
+`react-native-webview` patch for the request hook). The live suite models this in Chromium and the
+WebContainer boots there; older WebViews keep the notice.
 
-Also noted: even in the desktop Chromium pane used for investigation, the preview did not visibly
-update after a trusted edit + Ctrl+S + RERUN, so "edit → preview" was not confirmed anywhere during
-this run. It needs checking on a phone's Chrome and in the app on iOS.
+**iOS (checked 2026-11-29 in the iOS 27.2 simulator, live site):** WKWebView *is*
+cross-origin isolated for Scrimba (`crossOriginIsolated=true`, `SharedArrayBuffer` present) and the
+WebContainer boots ("Serving … localhost:8000"). But WKWebView has no service workers outside
+App-Bound Domains (`navigator.serviceWorker` is undefined), and the WebContainer serves the preview
+(`*--8000--*.webcontainer-api.io`) through one, so RUN never shows the result. Desktop Chromium
+creates that preview frame after edit + save + RUN; the app does not. The `execution` module
+therefore also counts missing service workers as blocked, and the app shows the same notice.
+App-Bound Domains might lift this, but they also turn off script injection on other domains
+(sign-in pages), so that is untested future work.
+
+Possible future work: embed GeckoView (which supports COOP/COEP) on Android. That would be a
+fundamental architecture change.
 
 ## 5. Playback, audio and captions
 
@@ -254,6 +265,19 @@ so content, cursor, undo history and saving are unaffected.
   returns to the original page after Scrimba's callback, as on Android. iOS cannot hand sign-in to
   Safari and back (it can't claim scrimba.com links), so GitHub's "Continue with Google" stays
   blocked by Google there; a GitHub password (+ 2FA) works. Not yet confirmed on the phone.
+* **iOS focus zoom (fixed 2026-11-29, iOS 27.2 simulator).** iOS zooms the page in when a text
+  field under 16px gets focus and stays zoomed after the keyboard closes. Monaco's hidden textarea
+  is 8px, so every tap into the code zoomed Scrimba to 2x (`visualViewport.scale === 2`). The
+  keyboard module sets that textarea to 16px on iOS (it is transparent; IME composition, which
+  shows it, is excluded). `maximum-scale=1` in the viewport also stops the zoom, but then iOS
+  shows no keyboard at all, so it is not used.
+* **iOS: editor focused by Scrimba itself (open issue).** When your own copy of a scrim opens,
+  Scrimba focuses Monaco's textarea without a user gesture. iOS shows no keyboard for that, and in
+  the simulator a tap on the already-focused editor often did not bring one up either.
+  `keyboardDisplayRequiresUserAction={false}` did not help (programmatic focus showed no keyboard).
+  Blur-and-refocus and release-the-focus workarounds were tried and dropped as unreliable. The
+  simulator also switched itself into hardware-keyboard mode during testing, which hides the
+  on-screen keyboard, so this needs checking on a real iPhone.
 * The root view pads by `useSafeAreaInsets()` with `initialWindowMetrics`, not the native
   `SafeAreaView`, to avoid the toolbar briefly sitting under the status bar on cold start
   (reported intermittently on a OnePlus 12; not reproduced on the emulator).

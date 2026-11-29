@@ -181,7 +181,7 @@ export type PageToNative =
   | { kind: 'clipboard'; text: string }
   /** The in-page selection menu's Paste: native reads the clipboard and sends an editor `paste` command. */
   | { kind: 'pasteRequest' }
-  | { kind: 'execution'; crossOriginIsolated: boolean; sharedArrayBuffer: boolean; webContainerExpected: boolean; blocked: boolean };
+  | { kind: 'execution'; crossOriginIsolated: boolean; sharedArrayBuffer: boolean; serviceWorker: boolean; webContainerExpected: boolean; blocked: boolean };
 
 export type PageMessageKind = PageToNative['kind'];
 

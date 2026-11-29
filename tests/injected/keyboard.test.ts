@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { fixPointerEvents, findEditorHost, isEditorHostTag, PE_FIX_ATTR } from '../../src/injected/modules/keyboard';
+import { fixPointerEvents, findEditorHost, isAppleTouchWebKit, isEditorHostTag, NO_FOCUS_ZOOM_CSS, PE_FIX_ATTR } from '../../src/injected/modules/keyboard';
 import { startRuntime, type Runtime } from '../../src/injected/runtime';
 import { resetStylesForTests } from '../../src/injected/core';
 import { createFakeEditor, installFakeMonaco } from '../helpers/fakeMonaco';
@@ -147,5 +147,40 @@ describe('tap focus assist', () => {
     touch('touchstart', lines, 50, 40);
     touch('touchend', lines, 50, 40);
     expect(ed.focused).toBe(false);
+  });
+});
+
+describe('iOS focus zoom', () => {
+  let rt: Runtime | undefined;
+  afterEach(() => {
+    rt?.stop();
+    rt = undefined;
+    resetStylesForTests();
+    document.body.innerHTML = '';
+    delete (window.navigator as unknown as Record<string, unknown>).platform;
+  });
+
+  const inputFontRule = () => Array.from(document.querySelectorAll('style')).some((s) => (s.textContent || '').includes(NO_FOCUS_ZOOM_CSS));
+
+  test('makes Monaco\'s hidden input 16px on iOS so focusing it does not zoom the page', () => {
+    Object.defineProperty(window.navigator, 'platform', { value: 'iPhone', configurable: true });
+    rt = startRuntime(window, { tickMs: 0 });
+    expect(inputFontRule()).toBe(true);
+    rt.receive({ kind: 'config', config: { ...rt.config(), touchFix: false } });
+    expect(inputFontRule()).toBe(false);
+  });
+
+  test('leaves other platforms alone', () => {
+    Object.defineProperty(window.navigator, 'platform', { value: 'Linux armv8l', configurable: true });
+    rt = startRuntime(window, { tickMs: 0 });
+    expect(inputFontRule()).toBe(false);
+  });
+
+  test('detects iPhone and iPadOS WebKit only', () => {
+    const win = (platform: string, userAgent: string, maxTouchPoints = 0) => ({ navigator: { platform, userAgent, maxTouchPoints } }) as unknown as Window;
+    expect(isAppleTouchWebKit(win('iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)', 5))).toBe(true);
+    expect(isAppleTouchWebKit(win('MacIntel', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5))).toBe(true);
+    expect(isAppleTouchWebKit(win('MacIntel', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0))).toBe(false);
+    expect(isAppleTouchWebKit(win('Linux armv8l', 'Mozilla/5.0 (Linux; Android 16; wv)', 5))).toBe(false);
   });
 });

@@ -542,7 +542,7 @@ export function BrowserScreen({ initialUrl }: BrowserScreenProps) {
           break;
         case 'execution':
           setExecutionBlocked(msg.blocked);
-          if (msg.blocked) diagnostics.log('warn', 'execution', `code runner unavailable: crossOriginIsolated=${msg.crossOriginIsolated} SharedArrayBuffer=${msg.sharedArrayBuffer}`);
+          if (msg.blocked) diagnostics.log('warn', 'execution', `code runner unavailable: crossOriginIsolated=${msg.crossOriginIsolated} SharedArrayBuffer=${msg.sharedArrayBuffer} serviceWorker=${msg.serviceWorker}`);
           break;
         case 'clipboard':
           Clipboard.setStringAsync(msg.text).catch((err) => diagnostics.log('warn', 'selection', `copy failed: ${String(err)}`));

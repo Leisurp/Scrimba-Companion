@@ -13,19 +13,20 @@ export function OfflineBanner({ palette, onRetry }: { palette: Palette; onRetry(
 }
 
 /**
- * Shown when the lesson's code runner cannot work in this WebView (no cross-origin
- * isolation → no SharedArrayBuffer → no WebContainer). Editing still works.
+ * Shown when the lesson's code runner cannot work in this WebView: no cross-origin isolation
+ * (Android System WebView before the app's opt-in) or no service workers for the preview
+ * (iOS WKWebView). Editing still works.
  */
 export function ExecutionNotice({ palette, onOpenInBrowser, onDismiss }: { palette: Palette; onOpenInBrowser(): void; onDismiss(): void }) {
   return (
     <View
       testID="execution-notice"
       accessibilityRole="alert"
-      accessibilityLabel="Code can’t run in the in-app browser: it lacks cross-origin isolation, which Scrimba's code runner needs. Editing still works."
+      accessibilityLabel="Running code needs your browser: the in-app browser can't show Scrimba's code runner. Editing, saving and playback work here."
       style={[styles.notice, { backgroundColor: palette.surfaceAlt, borderColor: palette.border }]}
     >
       <Text style={[styles.noticeText, { color: palette.text }]} numberOfLines={2}>
-        Code can’t run in the in-app browser (no cross-origin isolation). Editing works.
+        Running code needs your browser. Editing and saving work here.
       </Text>
       <Pressable testID="execution-open-browser" accessibilityRole="button" onPress={onOpenInBrowser} style={styles.noticeBtn}>
         <Text style={{ color: palette.accent, fontWeight: '700' }}>Open in browser</Text>
