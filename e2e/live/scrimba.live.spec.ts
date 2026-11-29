@@ -123,6 +123,37 @@ test("live: Scrimba's runner DataCloneError toast is hidden without cross-origin
   await expect(toast).toHaveAttribute('data-sc-hidden', 'runner-isolation');
 });
 
+// Keep in sync with ALLOWLIST / isRunnerHost in modules/web-data/android/.../CodeRunnerIsolation.kt.
+const RUNNER_HOSTS = [/^scrimba\.com$/, /^stackblitz\.com$/, /\.w-corp-staticblitz\.com$/];
+
+test("live: the runner starts with only the app's Document-Isolation-Policy on its hosts", async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'models Android System WebView 156+ with the app opt-in in Chromium');
+  test.setTimeout(120_000);
+  // On Android the app removes nothing, but WebView ignores COOP/COEP; it adds
+  // Document-Isolation-Policy to page loads from the runner hosts. Model exactly that.
+  await page.route('**/*', async (route) => {
+    if (route.request().resourceType() !== 'document') return route.continue();
+    const resp = await route.fetch();
+    const headers = Object.fromEntries(Object.entries(resp.headers()).filter(([k]) => !/^cross-origin-(opener|embedder)-policy/i.test(k)));
+    if (RUNNER_HOSTS.some((h) => h.test(new globalThis.URL(route.request().url()).hostname))) headers['document-isolation-policy'] = 'isolate-and-require-corp';
+    await route.fulfill({ response: resp, headers });
+  });
+  await page.goto(URL, { waitUntil: 'domcontentloaded' });
+  expect(await page.evaluate(() => crossOriginIsolated && typeof SharedArrayBuffer === 'function')).toBe(true);
+  // The WebContainer boots and serves the lesson's preview: a frame on webcontainer-api.io.
+  await expect
+    .poll(() => page.frames().some((f) => /\.webcontainer-api\.io$/.test(new globalThis.URL(f.url() || 'about:blank').hostname || '')), { timeout: 90_000, intervals: [2000] })
+    .toBe(true);
+  // Every frame that needs shared memory got it; a new host here means the allowlist is stale.
+  for (const f of page.frames()) {
+    const host = new globalThis.URL(f.url()).hostname;
+    if (!host || /\.webcontainer-api\.io$/.test(host)) continue;
+    expect({ host, isolated: await f.evaluate(() => crossOriginIsolated) }).toEqual({ host, isolated: true });
+    expect(RUNNER_HOSTS.some((h) => h.test(host)), `frame host ${host} not in the allowlist`).toBe(true);
+  }
+  await expect(page.locator('op-toast', { hasText: 'DataCloneError' })).toHaveCount(0);
+});
+
 test('live: double-tap selects a word in Scrimba\'s editor and shows selection handles + menu', async ({ page }) => {
   test.setTimeout(120_000);
   await injectEarly(page);

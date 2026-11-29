@@ -7,6 +7,19 @@ import { BrowserScreen } from './src/screens/BrowserScreen';
 import { usePalette } from './src/theme/theme';
 import { SCRIMBA_HOME } from './src/config/constants';
 import { AudioSession } from './modules/audio-session';
+import { WebData } from './modules/web-data';
+import { diagnostics } from './src/diagnostics/store';
+
+/** Never rejects: if the runner can't be switched on, lessons still open (code runs in the browser). */
+async function enableCodeRunner(): Promise<void> {
+  if (!WebData) return;
+  try {
+    const status = await WebData.enableCodeRunner();
+    diagnostics.log('info', 'runner', `code runner opt-in: ${status}`);
+  } catch (e) {
+    diagnostics.log('warn', 'runner', `code runner opt-in failed: ${String(e)}`);
+  }
+}
 
 function Root() {
   const { settings, loaded } = useSettings();
@@ -16,7 +29,8 @@ function Root() {
   useEffect(() => {
     if (!loaded || initialUrl) return;
     const resume = settings.resumeLastLesson ? loadLastLocation() : Promise.resolve(null);
-    resume.then((last) => setInitialUrl(last?.url ?? SCRIMBA_HOME));
+    // The code runner's opt-in must be in place before the WebView requests the first page.
+    Promise.all([resume, enableCodeRunner()]).then(([last]) => setInitialUrl(last?.url ?? SCRIMBA_HOME));
   }, [loaded, settings.resumeLastLesson, initialUrl]);
 
   if (!initialUrl) {

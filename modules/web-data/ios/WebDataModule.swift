@@ -14,5 +14,11 @@ public class WebDataModule: Module {
         promise.resolve(true)
       }
     }.runOnQueue(.main)
+
+    // Android-only opt-in (see CodeRunnerIsolation.kt). WKWebView honours COOP/COEP itself, if
+    // at all, so there is nothing to switch on here.
+    AsyncFunction("enableCodeRunner") { () -> String in
+      return "not-needed"
+    }
   }
 }

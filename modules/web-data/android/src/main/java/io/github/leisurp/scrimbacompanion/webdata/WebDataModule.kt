@@ -28,5 +28,12 @@ class WebDataModule : Module() {
         promise.resolve(true)
       }
     }.runOnQueue(Queues.MAIN)
+
+    // Lets Scrimba's code runner work in the WebView where the system WebView supports it
+    // (see CodeRunnerIsolation). Call before the WebView loads Scrimba. Returns "on",
+    // "unsupported" (WebView older than 156), "no-profile" or "error".
+    AsyncFunction("enableCodeRunner") {
+      CodeRunnerIsolation.enable()
+    }.runOnQueue(Queues.MAIN)
   }
 }

@@ -1,0 +1,36 @@
+diff --git a/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java b/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
+index 209b855..4b3da9b 100644
+--- a/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
++++ b/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
+@@ -46,6 +46,31 @@ public class RNCWebViewClient extends WebViewClient {
+         basicAuthCredential = credential;
+     }
+ 
++    /**
++     * Scrimba Companion patch: an app-wide hook for WebViewClient#shouldInterceptRequest, so a
++     * native module can serve selected responses (it adds a Document-Isolation-Policy header to
++     * Scrimba's code-runner pages). It must return null for every request it doesn't handle.
++     */
++    public interface RequestInterceptor {
++        @Nullable WebResourceResponse intercept(WebView view, WebResourceRequest request);
++    }
++
++    public static volatile @Nullable RequestInterceptor requestInterceptor = null;
++
++    @Override
++    public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
++        RequestInterceptor interceptor = requestInterceptor;
++        if (interceptor != null) {
++            try {
++                WebResourceResponse response = interceptor.intercept(view, request);
++                if (response != null) return response;
++            } catch (RuntimeException e) {
++                FLog.w(TAG, "requestInterceptor failed", e);
++            }
++        }
++        return super.shouldInterceptRequest(view, request);
++    }
++
+     @Override
+     public void onPageFinished(WebView webView, String url) {
+         super.onPageFinished(webView, url);

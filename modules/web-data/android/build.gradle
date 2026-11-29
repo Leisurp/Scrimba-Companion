@@ -13,3 +13,11 @@ android {
     versionName "1.0.0"
   }
 }
+
+dependencies {
+  // 1.18: Profile#setCrossOriginIsolatedAllowlist (code runner, see CodeRunnerIsolation.kt).
+  // Gradle resolves the app to this version, which react-native-webview also uses.
+  implementation "androidx.webkit:webkit:1.18.0"
+  // RNCWebViewClient.requestInterceptor comes from patches/react-native-webview+14.0.1.patch.
+  compileOnly project(':react-native-webview')
+}
